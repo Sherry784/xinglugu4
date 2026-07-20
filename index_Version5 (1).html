@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星露谷物品信息卡片生成器</title>
+  <style>
+    :root{
+      --bg1:#cc7a1f;
+      --bg2:#e08f27;
+      --panel:#f3bf78;
+      --panel2:#efb267;
+      --border:#a45d21;
+      --border2:#7f4317;
+      --text:#2b201b;
+      --accent:#c8492d;
+      --muted:rgba(43,32,27,.72);
+      --shadow:rgba(0,0,0,.16);
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      color:var(--text);
+      font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(255,255,255,.14), transparent 17%),
+        radial-gradient(circle at 85% 15%, rgba(255,255,255,.10), transparent 16%),
+        linear-gradient(180deg, var(--bg2), var(--bg1) 56%, #b96516);
+    }
+
+    .wrap{
+      max-width:1600px;
+      margin:0 auto;
+      padding:20px;
+    }
+
+    .header{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-end;
+      gap:16px;
+      flex-wrap:wrap;
+      margin-bottom:18px;
+    }
+
+    .header h1{
+      margin:0;
+      font-size:30px;
+      font-weight:900;
+      color:#2c1d16;
+      text-shadow:1px 1px 0 rgba(255,245,220,.55);
+    }
+
+    .header .sub{
+      font-size:14px;
+      opacity:.9;
+    }
+
+    .layout{
+      display:grid;
+      grid-template-columns: 380px 1fr;
+      gap:18px;
+      align-items:start;
+    }
+
+    .panel{
+      background:linear-gradient(180deg, var(--panel), var(--panel2));
+      border:6px solid var(--border);
+      border-radius:16px;
+      box-shadow:0 16px 32px var(--shadow);
+      overflow:hidden;
+    }
+
+    .panel .head{
+      padding:12px 14px;
+      color:#fff;
+      background:linear-gradient(180deg, #d6983f, #c47524);
+      border-bottom:4px solid var(--border2);
+      font-weight:900;
+      font-size:18px;
+      letter-spacing:1px;
+    }
+
+    .panel .body{padding:14px}
+
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      margin-bottom:12px;
+    }
+
+    .field label{
+      font-size:13px;
+      font-weight:700;
+    }
+
+    input, textarea, button{
+      font:inherit;
+    }
+
+    input, textarea{
+      width:100%;
+      background:#fff7ea;
+      border:3px solid #a76c33;
+      border-radius:12px;
+      padding:10px 12px;
+      outline:none;
+      color:var(--text);
+    }
+
+    input:focus, textarea:focus{
+      border-color:#5d9248;
+      box-shadow:0 0 0 3px rgba(93,146,72,.13);
+    }
+
+    textarea{
+      min-height:86px;
+      resize:vertical;
+      line-height:1.5;
+    }
+
+    .btns{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      margin-top:10px;
+    }
+
+    button{
+      cursor:pointer;
+      border:none;
+      border-radius:12px;
+      padding:10px 14px;
+      font-weight:800;
+      color:#fff;
+      background:linear-gradient(180deg, #78a95f, #5e9148);
+      box-shadow:0 6px 0 #426a34;
+    }
+
+    button.secondary{
+      background:linear-gradient(180deg, #d9a044, #b87824);
+      box-shadow:0 6px 0 #8f5b19;
+    }
+
+    button.gray{
+      background:linear-gradient(180deg, #9b8a79, #6d5f51);
+      box-shadow:0 6px 0 #4d4338;
+    }
+
+    button:active{
+      transform:translateY(3px);
+      box-shadow:0 3px 0 currentColor;
+    }
+
+    .preview-panel{
+      padding:18px;
+      min-height:780px;
+      display:grid;
+      place-items:center;
+    }
+
+    .card{
+      width:min(100%, 980px);
+      background:linear-gradient(180deg, #f2bf7a, #ecb264);
+      border:10px solid var(--border);
+      outline:6px solid #d38825;
+      box-shadow:
+        inset 0 0 0 6px rgba(255,220,160,.18),
+        0 18px 36px rgba(0,0,0,.16);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .card::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      border:5px solid rgba(125,67,24,.32);
+      pointer-events:none;
+    }
+
+    .card-top{
+      padding:34px 38px 26px;
+      border-bottom:10px solid rgba(152,82,31,.5);
+      background:linear-gradient(180deg, rgba(255,213,148,.45), rgba(255,213,148,.14));
+    }
+
+    .item-title{
+      margin:0;
+      font-size:72px;
+      line-height:1.05;
+      font-weight:900;
+      color:#2d221b;
+      word-break:break-word;
+    }
+
+    .item-category{
+      margin-top:18px;
+      font-size:52px;
+      font-weight:900;
+      color:var(--accent);
+      word-break:break-word;
+    }
+
+    .card-body{
+      padding:32px 38px 30px;
+    }
+
+    .desc{
+      font-size:48px;
+      line-height:1.08;
+      font-weight:900;
+      margin:0 0 36px;
+      white-space:pre-wrap;
+      word-break:break-word;
+    }
+
+    .stats{
+      display:flex;
+      flex-direction:column;
+      gap:24px;
+    }
+
+    .stat{
+      display:flex;
+      align-items:center;
+      gap:18px;
+      flex-wrap:wrap;
+      font-size:52px;
+      font-weight:900;
+      line-height:1;
+    }
+
+    .stat .icon{
+      width:92px;
+      height:92px;
+      flex:0 0 auto;
+      image-rendering: pixelated;
+      filter: drop-shadow(0 4px 2px rgba(0,0,0,.18));
+    }
+
+    .editable{
+      min-width:120px;
+      border:none;
+      background:transparent;
+      border-bottom:4px dashed rgba(43,32,27,.35);
+      border-radius:0;
+      padding:2px 6px;
+      outline:none;
+      font-size:52px;
+      font-weight:900;
+      color:#2f241f;
+    }
+
+    .stat .label{
+      white-space:nowrap;
+    }
+
+    .divider{
+      height:4px;
+      margin:48px 0 30px;
+      background:rgba(125,67,24,.18);
+    }
+
+    .price{
+      display:flex;
+      align-items:center;
+      gap:18px;
+      font-size:56px;
+      font-weight:900;
+    }
+
+    .price .coin{
+      width:54px;
+      height:54px;
+      image-rendering: pixelated;
+      filter: drop-shadow(0 3px 2px rgba(0,0,0,.18));
+    }
+
+    .note{
+      padding:0 38px 34px;
+      color:var(--muted);
+      font-size:18px;
+      font-weight:700;
+    }
+
+    .small{
+      font-size:12px;
+      opacity:.75;
+      margin-top:4px;
+    }
+
+    @media (max-width: 1100px){
+      .layout{grid-template-columns:1fr}
+      .preview-panel{min-height:auto}
+      .item-title{font-size:46px}
+      .item-category{font-size:34px}
+      .desc{font-size:28px}
+      .stat{font-size:30px}
+      .editable{font-size:30px; min-width:auto}
+      .stat .icon{width:54px;height:54px}
+      .price{font-size:34px}
+      .price .coin{width:32px;height:32px}
+      .card-top,.card-body,.note{padding-left:22px;padding-right:22px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h1>星露谷物品信息卡片生成器</h1>
+        <div class="sub">左侧编辑文字，右侧实时预览；属性名和值都可改</div>
+      </div>
+      <div class="sub">单页静态版 · 适合 GitHub Pages</div>
+    </div>
+
+    <div class="layout">
+      <div class="panel">
+        <div class="head">编辑区</div>
+        <div class="body">
+          <div class="field">
+            <label>标题</label>
+            <input id="titleInput" value="鸭血粉丝汤" />
+          </div>
+          <div class="field">
+            <label>分类</label>
+            <input id="categoryInput" value="菜品" />
+          </div>
+          <div class="field">
+            <label>描述</label>
+            <textarea id="descInput">永远的经典...出乎意料的美味！太嫩的鸭血很适合秋天。</textarea>
+          </div>
+
+          <div class="field">
+            <label>属性 1 名称</label>
+            <input id="stat1NameInput" value="能量" />
+          </div>
+          <div class="field">
+            <label>属性 1 数值</label>
+            <input id="stat1ValueInput" value="+120" />
+          </div>
+
+          <div class="field">
+            <label>属性 2 名称</label>
+            <input id="stat2NameInput" value="生命值" />
+          </div>
+          <div class="field">
+            <label>属性 2 数值</label>
+            <input id="stat2ValueInput" value="+80" />
+          </div>
+
+          <div class="field">
+            <label>属性 3 名称</label>
+            <input id="stat3NameInput" value="免疫" />
+          </div>
+          <div class="field">
+            <label>属性 3 数值</label>
+            <input id="stat3ValueInput" value="+55" />
+          </div>
+
+          <div class="field">
+            <label>价格名称</label>
+            <input id="priceNameInput" value="价格" />
+          </div>
+          <div class="field">
+            <label>价格数值</label>
+            <input id="priceValueInput" value="20" />
+          </div>
+
+          <div class="btns">
+            <button id="exportBtn" class="secondary">导出 PNG</button>
+            <button id="copyBtn">复制文字</button>
+            <button id="resetBtn" class="gray">重置示例</button>
+          </div>
+          <div class="small">提示：导出图片需要联网加载 html2canvas CDN。</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="head">实时预览</div>
+        <div class="preview-panel">
+          <div class="card" id="card">
+            <div class="card-top">
+              <h2 class="item-title" id="titlePreview">鸭血粉丝汤</h2>
+              <div class="item-category" id="categoryPreview">菜品</div>
+            </div>
+
+            <div class="card-body">
+              <p class="desc" id="descPreview">永远的经典...出乎意料的美味！太嫩的鸭血很适合秋天。</p>
+
+              <div class="stats">
+                <div class="stat">
+                  <img class="icon" alt="stat 1"
+                    src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'><rect width='64' height='64' fill='none'/><path d='M28 4h8v12h12v8H44v8H32v12h-8V32H12v-8h12V4z' fill='%2311d10f' stroke='%23006300' stroke-width='4' stroke-linejoin='round'/></svg>" />
+                  <div class="editable" id="stat1ValuePreview">+120</div>
+                  <div class="editable" id="stat1NamePreview" style="min-width:120px;">能量</div>
+                </div>
+
+                <div class="stat">
+                  <img class="icon" alt="stat 2"
+                    src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'><rect width='64' height='64' fill='none'/><path d='M16 8h12v12h8V8h12v12h12v8H44v8h-8v12H20V36h-8v-8H0v-8h16V8z' fill='%23d64018' stroke='%23821a00' stroke-width='4' stroke-linejoin='round'/></svg>" />
+                  <div class="editable" id="stat2ValuePreview">+80</div>
+                  <div class="editable" id="stat2NamePreview" style="min-width:120px;">生命值</div>
+                </div>
+
+                <div class="stat">
+                  <img class="icon" alt="stat 3"
+                    src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'><rect width='64' height='64' fill='none'/><path d='M12 32c0-12 10-22 22-22 5 0 10 2 14 5-10 1-16 7-16 17s6 16 16 17c-4 3-9 5-14 5-12 0-22-10-22-22z' fill='%23db5cff' stroke='%238b00a8' stroke-width='4' stroke-linejoin='round'/></svg>" />
+                  <div class="editable" id="stat3ValuePreview">+55</div>
+                  <div class="editable" id="stat3NamePreview" style="min-width:120px;">免疫</div>
+                </div>
+              </div>
+
+              <div class="divider"></div>
+
+              <div class="price">
+                <div class="editable" id="priceValuePreview" style="min-width:60px;">20</div>
+                <img class="coin" alt="coin"
+                  src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'><rect width='64' height='64' fill='none'/><circle cx='32' cy='32' r='16' fill='%23f5c12a' stroke='%23804a00' stroke-width='6'/><circle cx='32' cy='32' r='7' fill='%23ffe27b' opacity='.8'/></svg>" />
+                <div class="editable" id="priceNamePreview" style="min-width:100px;">价格</div>
+              </div>
+            </div>
+
+            <div class="note">属性名称、属性数值和价格文字都已改为可编辑。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script>
+    const pairs = [
+      ["titleInput","titlePreview"],
+      ["categoryInput","categoryPreview"],
+      ["descInput","descPreview"],
+      ["stat1NameInput","stat1NamePreview"],
+      ["stat1ValueInput","stat1ValuePreview"],
+      ["stat2NameInput","stat2NamePreview"],
+      ["stat2ValueInput","stat2ValuePreview"],
+      ["stat3NameInput","stat3NamePreview"],
+      ["stat3ValueInput","stat3ValuePreview"],
+      ["priceNameInput","priceNamePreview"],
+      ["priceValueInput","priceValuePreview"]
+    ];
+
+    pairs.forEach(([src, dst]) => {
+      const a = document.getElementById(src);
+      const b = document.getElementById(dst);
+      const sync = () => {
+        b.textContent = a.value;
+      };
+      a.addEventListener("input", sync);
+      sync();
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", async () => {
+      const canvas = await html2canvas(document.getElementById("card"), {
+        backgroundColor: null,
+        scale: 2,
+        useCORS: true
+      });
+      const link = document.createElement("a");
+      link.download = `${document.getElementById("titleInput").value || "星露谷物品卡片"}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      const text =
+`标题：${document.getElementById("titleInput").value}
+分类：${document.getElementById("categoryInput").value}
+描述：${document.getElementById("descInput").value}
+
+${document.getElementById("stat1NameInput").value}：${document.getElementById("stat1ValueInput").value}
+${document.getElementById("stat2NameInput").value}：${document.getElementById("stat2ValueInput").value}
+${document.getElementById("stat3NameInput").value}：${document.getElementById("stat3ValueInput").value}
+${document.getElementById("priceNameInput").value}：${document.getElementById("priceValueInput").value}`;
+      try{
+        await navigator.clipboard.writeText(text);
+        alert("已复制文字");
+      }catch(e){
+        alert("复制失败，请检查浏览器权限");
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      const defaults = {
+        titleInput:"鸭血粉丝汤",
+        categoryInput:"菜品",
+        descInput:"永远的经典...出乎意料的美味！太嫩的鸭血很适合秋天。",
+        stat1NameInput:"能量",
+        stat1ValueInput:"+120",
+        stat2NameInput:"生命值",
+        stat2ValueInput:"+80",
+        stat3NameInput:"免疫",
+        stat3ValueInput:"+55",
+        priceNameInput:"价格",
+        priceValueInput:"20"
+      };
+
+      Object.entries(defaults).forEach(([id, value]) => {
+        document.getElementById(id).value = value;
+      });
+
+      pairs.forEach(([src, dst]) => {
+        document.getElementById(dst).textContent = document.getElementById(src).value;
+      });
+    });
+  </script>
+</body>
+</html>
